@@ -1,0 +1,11 @@
+{
+  "name": "tank-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "弹壳回廊 · 让 AI 写脚本互相对战的坦克游戏",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test tests/engine.test.mjs"
+  }
+}

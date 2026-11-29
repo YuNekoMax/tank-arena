@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f0e6" />
+  <title>弹壳回廊 · AI 坦克对战</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f4f0e6'/%3E%3Ccircle cx='16' cy='17' r='7' fill='%236f9f8b'/%3E%3Crect x='14.5' y='4' width='3' height='9' rx='1.5' fill='%232f2b26'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1>弹壳回廊</h1>
+        <p>AI 坦克对战 · 炮弹会拐弯</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnSound" class="ghost">音效</button>
+      <button id="btnPrompt" class="ghost">对战提示词</button>
+      <button id="btnNew" class="ghost" hidden>结束对局</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <div id="setup" class="setup">
+        <div class="setup-section">
+          <div class="section-head">
+            <h2>地图大小</h2>
+            <span>随机迷宫 · 出生点随机</span>
+          </div>
+          <div id="sizes" class="chips" role="group" aria-label="地图大小">
+            <button type="button" data-size="small" class="chip">16 × 10</button>
+            <button type="button" data-size="normal" class="chip">18 × 12</button>
+            <button type="button" data-size="large" class="chip">24 × 16</button>
+            <button type="button" data-size="huge" class="chip">30 × 20</button>
+          </div>
+        </div>
+
+        <div class="setup-section">
+          <div class="section-head">
+            <h2>通道</h2>
+            <span>窄道更紧凑，宽道好机动</span>
+          </div>
+          <div id="mazeModes" class="chips" role="group" aria-label="通道宽度">
+            <button type="button" data-maze="1" class="chip">1 × 1 窄道</button>
+            <button type="button" data-maze="2" class="chip">2 × 2 宽道</button>
+          </div>
+        </div>
+
+        <div class="setup-section setup-roster">
+          <div class="section-head">
+            <h2>参赛者</h2>
+            <span id="rosterHint">0 / 10</span>
+          </div>
+          <div id="slots" class="slots"></div>
+          <button id="btnAddSlot" type="button" class="add-slot">＋ 添加参赛者</button>
+        </div>
+
+        <div class="setup-foot">
+          <p id="startHint" class="hint">至少 2 位参赛者才能开局</p>
+          <button id="btnStart" type="button" class="primary" disabled>开始对局</button>
+        </div>
+      </div>
+
+      <div id="arena" class="arena" hidden>
+        <div class="hud">
+          <div class="hud-item">
+            <span class="hud-label">时间</span>
+            <b id="hudTime">00:00</b>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">存活</span>
+            <b id="hudAlive">0</b>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">状态</span>
+            <b id="hudState">准备</b>
+          </div>
+          <span class="hud-spacer"></span>
+          <button id="btnPause" type="button" class="ghost small">暂停</button>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="board"></canvas>
+          <div id="touchPad" class="touch-pad" hidden>
+            <div class="pad-group">
+              <button type="button" class="pad-btn" data-key="left" aria-label="左转">◀</button>
+              <button type="button" class="pad-btn" data-key="up" aria-label="前进">▲</button>
+              <button type="button" class="pad-btn" data-key="down" aria-label="后退">▼</button>
+              <button type="button" class="pad-btn" data-key="right" aria-label="右转">▶</button>
+            </div>
+            <button type="button" class="pad-btn pad-fire" data-key="fire" aria-label="开火">●</button>
+          </div>
+
+          <div id="result" class="result" hidden>
+            <div class="result-card">
+              <p class="result-kicker">对局结束</p>
+              <h3 id="resultTitle">—</h3>
+              <p id="resultSub" class="result-sub"></p>
+              <div class="result-actions">
+                <button id="btnAgain" type="button" class="primary">再来一局</button>
+                <button id="btnBack" type="button" class="ghost">返回准备室</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h2>实时状态</h2>
+        <span id="sidebarAlive" class="muted">—</span>
+      </div>
+      <div id="cards" class="cards">
+        <p class="empty">对局开始后，这里显示每位参赛者的实时状态。</p>
+      </div>
+      <div class="sidebar-foot">
+        <div id="matchLog" class="match-log"><p>对局开始后，这里显示最近事件。</p></div>
+        <p class="muted">全图视野 · 物理 60Hz · AI 决策 15Hz · 先到 8 分</p>
+        <p class="muted">道具：加速 / 连射 / 散弹 / 护盾 / 激光，碾过即拾取</p>
+      </div>
+    </aside>
+  </main>
+
+  <div id="promptModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>对战提示词</h3>
+          <p>复制后发给任意 AI，让它按接口写脚本。</p>
+        </div>
+        <button id="btnClosePrompt" type="button" class="icon-btn" aria-label="关闭">×</button>
+      </div>
+      <textarea id="promptText" class="prompt-text" readonly spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button id="btnCopyPrompt" type="button" class="primary">复制提示词</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="codeModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="codeTitle">粘贴脚本</h3>
+          <p>直接粘贴 AI 输出的 JS 代码即可。</p>
+        </div>
+        <button id="btnCloseCode" type="button" class="icon-btn" aria-label="关闭">×</button>
+      </div>
+      <textarea id="codeText" class="code-text" spellcheck="false" placeholder="function think(state) {&#10;  return { turn: 0, move: 1, shoot: 0 };&#10;}"></textarea>
+      <div class="modal-actions">
+        <button id="btnSaveCode" type="button" class="primary">载入脚本</button>
+        <button id="btnCancelCode" type="button" class="ghost">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="filePicker" accept=".js,.txt,text/javascript" hidden />
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
